@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
+import { variantPaths, VARIANTS_BUCKET } from "@/lib/image-variants";
 import { EVENTS_TAG } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import { EXPERIENCE_KINDS } from "@/lib/experiences";
 import { PLACE_KIND_LABEL } from "@/lib/types";
 
@@ -207,7 +209,11 @@ export async function deleteExperience(id: string) {
   const { error } = await sb.from("experiences").delete().eq("id", id);
   if (error) return { ok: false as const, error: error.message };
   const photos = [cur.image_path, ...((cur.gallery_paths as string[] | null) ?? [])].filter((p): p is string => !!p && p.startsWith("experiences/"));
-  if (photos.length) await sb.storage.from("flyers").remove(photos);
+  if (photos.length) {
+    await sb.storage.from("flyers").remove(photos);
+    // sus variantes reducidas (las que hizo /img) solo las puede borrar el service_role
+    await createServiceClient()?.storage.from(VARIANTS_BUCKET).remove(variantPaths(photos));
+  }
   revalidatePath("/admin/experiencias");
   updateTag(EVENTS_TAG);
   return { ok: true as const };

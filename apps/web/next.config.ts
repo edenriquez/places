@@ -1,20 +1,15 @@
 import type { NextConfig } from "next";
+import { DEVICE_SIZES, IMAGE_SIZES } from "./lib/image-variants";
 
 const nextConfig: NextConfig = {
   images: {
-    // AVIF pesa bastante menos que WebP en los flyers (mucho texto y color plano); WebP queda de respaldo
-    formats: ["image/avif", "image/webp"],
-    // las rutas de los flyers llevan el hash del contenido (uploads/ab/<sha256>.png): nunca cambian en sitio,
-    // así que se cachean 31 días en vez de 4 h y se re-optimizan menos (cada formato cuenta aparte)
-    minimumCacheTTL: 2678400,
-    // Supabase local corre en 127.0.0.1; solo en desarrollo se permite optimizar imágenes de IP privada.
-    dangerouslyAllowLocalIP: process.env.NODE_ENV === "development",
-    remotePatterns: [
-      { protocol: "http", hostname: "127.0.0.1", port: "54361" },
-      { protocol: "http", hostname: "localhost", port: "54361" },
-      { protocol: "https", hostname: "*.supabase.co" },
-      { protocol: "https", hostname: "images.unsplash.com" },
-    ],
+    // sin el optimizador de Vercel (/_next/image): su cuota gratuita se agota y las fotos nuevas responden 402.
+    // El loader manda las fotos del bucket a /img (app/img), que las reduce con sharp y las guarda en Supabase.
+    loader: "custom",
+    loaderFile: "./lib/image-loader.ts",
+    // menos anchos que el default: cada uno es una variante que se hace y se guarda por foto
+    deviceSizes: DEVICE_SIZES,
+    imageSizes: IMAGE_SIZES,
   },
   // las guías se leen de disco al pedirlas (lib/blog.ts): el rastreo de archivos no las ve solo
   outputFileTracingIncludes: { "/**": ["./content/blog/**/*.md"] },

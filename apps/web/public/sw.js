@@ -1,7 +1,7 @@
 /* Service worker de Entre Lugares.
  * - Páginas: siempre de la red (dependen de la sesión y la ubicación); sin conexión, /offline.
  * - /_next/static: llevan hash en el nombre y nunca cambian → caché primero.
- * - Imágenes optimizadas e íconos: de la caché al instante y se refrescan por detrás (con tope de entradas).
+ * - Fotos reducidas (/img) e íconos: de la caché al instante y se refrescan por detrás (con tope de entradas).
  * - Todo lo demás (API, auth, Supabase, teselas del mapa, otros dominios) pasa directo a la red.
  * Cambiar VERSION invalida las cachés anteriores.
  */
@@ -74,7 +74,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(cacheFirst(request));
     return;
   }
-  if (url.pathname.startsWith("/_next/image") || /\.(png|svg|ico|webp|avif|jpg)$/.test(url.pathname)) {
+  if (url.pathname.startsWith("/img/") || /\.(png|svg|ico|webp|avif|jpg)$/.test(url.pathname)) {
     event.respondWith(staleWhileRevalidate(event));
   }
 });

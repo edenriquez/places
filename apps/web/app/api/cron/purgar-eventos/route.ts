@@ -1,5 +1,6 @@
 import { revalidateTag } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
+import { variantPaths, VARIANTS_BUCKET } from "@/lib/image-variants";
 import { EVENTS_TAG } from "@/lib/queries";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -31,6 +32,12 @@ export async function GET(req: NextRequest) {
     const { data: gone, error: rmError } = await sb.storage.from("flyers").remove(batch);
     if (rmError) failed.push(...batch);
     else removed += gone?.length ?? 0;
+  }
+  // y sus variantes reducidas (las que hizo /img); si falla solo quedan huérfanas
+  const variants = variantPaths(paths);
+  for (let i = 0; i < variants.length; i += 200) {
+    const { error: rmError } = await sb.storage.from(VARIANTS_BUCKET).remove(variants.slice(i, i + 200));
+    if (rmError) console.error("purga: variantes sin borrar:", rmError.message);
   }
   if (rows.length) revalidateTag(EVENTS_TAG, "max");
 
